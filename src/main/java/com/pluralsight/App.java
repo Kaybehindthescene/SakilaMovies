@@ -28,8 +28,8 @@ public class App {
             System.out.print("Enter the last name of an actor you like: ");
             String lastName = scanner.nextLine();
 
+// CALL THE METHOD HERE
             listActorsByLastName(basicDataSource, lastName);
-
 
             System.out.print("\nEnter the FIRST name of the actor you want movies for: ");
             String firstName = scanner.nextLine();
@@ -37,8 +37,8 @@ public class App {
             System.out.print("Enter the LAST name of that actor: ");
             String fullLastName = scanner.nextLine();
 
-
             listFilmForActor(basicDataSource, firstName, fullLastName);
+
 
         } finally {
             try {
