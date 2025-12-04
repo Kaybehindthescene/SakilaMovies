@@ -10,6 +10,7 @@ import java.util.Scanner;
 
 public class App {
     public static void main(String[] args) {
+
         if (args.length != 2) {
             System.out.println("Application needs two args to run: A username and a password for the db");
             System.exit(1);
@@ -18,27 +19,29 @@ public class App {
         String username = args[0];
         String password = args[1];
 
-       BasicDataSource basicDataSource = new BasicDataSource();
-       basicDataSource.setUrl("jdbc:mysql://localhost:3306/sakila");
-       basicDataSource.setUsername(username);
-       basicDataSource.setPassword(password);
+        BasicDataSource basicDataSource = new BasicDataSource();
+        basicDataSource.setUrl("jdbc:mysql://localhost:3306/sakila");
+        basicDataSource.setUsername(username);
+        basicDataSource.setPassword(password);
 
         try (Scanner scanner = new Scanner(System.in)) {
 
+            // Ask user for last name of actor they like
             System.out.print("Enter the last name of an actor you like: ");
             String lastName = scanner.nextLine();
 
-// CALL THE METHOD HERE
+            // Show actors with that last name
             listActorsByLastName(basicDataSource, lastName);
 
+            // Ask user for first + last name of actor to show films for
             System.out.print("\nEnter the FIRST name of the actor you want movies for: ");
             String firstName = scanner.nextLine();
 
             System.out.print("Enter the LAST name of that actor: ");
             String fullLastName = scanner.nextLine();
 
+            // Show films for that actor
             listFilmForActor(basicDataSource, firstName, fullLastName);
-
 
         } finally {
             try {
@@ -48,32 +51,35 @@ public class App {
             }
         }
     }
-    private static void listActorsByLastName(BasicDataSource basicDataSource, String lastName){
+
+    // ------------------------------------------------------------------------
+    // LIST ACTORS BY LAST NAME
+    // ------------------------------------------------------------------------
+    private static void listActorsByLastName(BasicDataSource basicDataSource, String lastName) {
+
         String sql = """
                 SELECT actor_id, first_name, last_name
                 FROM actor
                 WHERE last_name = ?
                 ORDER BY first_name, last_name
-             
                 """;
-        try {
-            Connection connection = basicDataSource.getConnection();
-            PreparedStatement preparedStatement = connection.prepareStatement(sql);
 
-            preparedStatement.setString(1,lastName);
+        try (Connection connection = basicDataSource.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+
+            preparedStatement.setString(1, lastName);
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
 
+                // Workbook's recommended pattern
                 if (resultSet.next()) {
                     System.out.println("\nActors with last name '" + lastName + "':");
-
 
                     do {
                         int id = resultSet.getInt("actor_id");
                         String first = resultSet.getString("first_name");
                         String last = resultSet.getString("last_name");
                         System.out.printf(" - %d: %s %s%n", id, first, last);
-
                     } while (resultSet.next());
 
                 } else {
@@ -81,32 +87,36 @@ public class App {
                 }
             }
 
-        }catch (SQLException e){
+        } catch (SQLException e) {
             System.out.println("Error searching for actors.");
             e.printStackTrace();
         }
     }
 
+    // ------------------------------------------------------------------------
+    // LIST FILMS BY ACTOR FIRST + LAST NAME
+    // ------------------------------------------------------------------------
     private static void listFilmForActor(BasicDataSource basicDataSource,
                                          String firstName,
-                                         String lastName){
+                                         String lastName) {
 
         String sql = """
                 SELECT f.title
-                                FROM film f
-                                JOIN film_actor fa ON f.film_id = fa.film_id
-                                JOIN actor a ON fa.actor_id = a.actor_id
-                                WHERE a.first_name = ? AND a.last_name = ?
-                                ORDER BY f.title
+                FROM film f
+                JOIN film_actor fa ON f.film_id = fa.film_id
+                JOIN actor a ON fa.actor_id = a.actor_id
+                WHERE a.first_name = ? AND a.last_name = ?
+                ORDER BY f.title
                 """;
 
-        try(Connection connection = basicDataSource.getConnection();
-            PreparedStatement preparedStatement = connection.prepareStatement(sql)){
+        try (Connection connection = basicDataSource.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
 
             preparedStatement.setString(1, firstName);
-            preparedStatement.setString(2,lastName);
+            preparedStatement.setString(2, lastName);
 
-            try(ResultSet resultSet = preparedStatement.executeQuery()){
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+
                 if (resultSet.next()) {
                     System.out.println("\nFilms starring " + firstName + " " + lastName + ":");
 
@@ -117,12 +127,11 @@ public class App {
                 } else {
                     System.out.println("No films found for that actor.");
                 }
-
             }
-        }catch (SQLException e){
+
+        } catch (SQLException e) {
             System.out.println("Error searching for films.");
             e.printStackTrace();
         }
-
     }
-    }
+}
